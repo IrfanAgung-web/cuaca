@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Cuaca Indonesia</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@300;400;500;600&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --bg2: #ffffff;
+    --card: #ffffff;
+    --border: #e8eaed;
+    --border-hover: #dadce0;
+    --text: #202124;
+    --muted: #5f6368;
+    --blue: #1a73e8;
+    --blue-light: #e8f0fe;
+    --green: #0f9d58;
+    --green-light: #e6f4ea;
+    --orange: #f29900;
+    --orange-light: #fef7e0;
+    --red: #d93025;
+    --red-light: #fce8e6;
+    --purple: #9334e6;
+    --purple-light: #f3e8fd;
+    --teal: #00897b;
+    --teal-light: #e0f2f1;
+    --shadow-sm: 0 1px 2px rgba(60,64,67,0.1), 0 1px 3px 1px rgba(60,64,67,0.08);
+    --shadow-md: 0 1px 3px rgba(60,64,67,0.12), 0 4px 8px 3px rgba(60,64,67,0.08);
+    --shadow-hover: 0 2px 6px rgba(60,64,67,0.15), 0 6px 12px 3px rgba(60,64,67,0.1);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --radius-xs: 6px;
+    --font: 'Google Sans', 'Roboto', Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* NAV */
+  nav {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: var(--shadow-sm);
+  }
+  .nav-brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 500; color: var(--text); }
+  .nav-brand .logo-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--blue); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; }
+  .nav-brand span b { color: var(--blue); }
+  .nav-time { font-size: 13px; color: var(--muted); font-family: 'Roboto', sans-serif; }
+
+  /* MAIN */
+  .container { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+
+  /* SEARCH */
+  .search-section { margin-bottom: 1.5rem; }
+  .search-wrap {
+    display: flex; gap: 0;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 6px 6px 6px 20px;
+    align-items: center;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.2s, border-color 0.2s;
+    max-width: 640px;
+  }
+  .search-wrap:focus-within { box-shadow: 0 1px 6px rgba(32,33,36,0.28); border-color: transparent; }
+  .search-wrap i { color: var(--muted); font-size: 20px; margin-right: 8px; flex-shrink: 0; }
+  .search-wrap input {
+    flex: 1; border: none; outline: none;
+    font-size: 16px; font-family: var(--font);
+    color: var(--text); background: transparent;
+    min-width: 0;
+  }
+  .search-wrap input::placeholder { color: #9aa0a6; }
+  .btn-search {
+    background: var(--blue); border: none; border-radius: 22px;
+    padding: 10px 22px; color: #fff; font-size: 14px; font-weight: 500;
+    font-family: var(--font); cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+    transition: background 0.15s, box-shadow 0.15s;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .btn-search:hover { background: #1765cc; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+  .btn-search:active { background: #155ab0; transform: scale(0.98); }
+
+  /* ERROR */
+  .error-box {
+    background: var(--red-light); border: 1px solid #f5c6c4;
+    border-radius: var(--radius-sm); padding: 12px 16px;
+    color: var(--red); font-size: 14px;
+    display: flex; align-items: center; gap: 8px; margin-top: 10px;
+  }
+
+  /* EMPTY / LOADING */
+  .state-box {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 3.5rem 2rem;
+    text-align: center; color: var(--muted);
+    box-shadow: var(--shadow-sm);
+  }
+  .state-box i { font-size: 48px; margin-bottom: 12px; display: block; color: #dadce0; }
+  .state-box p { font-size: 15px; }
+  @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+  /* CITY HEADER */
+  .city-header {
+    background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+    border-radius: var(--radius);
+    padding: 1.75rem 2rem;
+    margin-bottom: 1.25rem;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(26,115,232,0.3);
+  }
+  .city-left .city-name { font-size: 30px; font-weight: 500; }
+  .city-left .city-sub { font-size: 13px; opacity: 0.75; margin-top: 2px; }
+  .city-left .city-desc { font-size: 15px; opacity: 0.9; margin-top: 6px; text-transform: capitalize; }
+  .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .badge { font-size: 12px; font-weight: 500; padding: 3px 12px; border-radius: 99px; background: rgba(255,255,255,0.2); color: #fff; backdrop-filter: blur(4px); }
+  .city-right { display: flex; align-items: center; gap: 1.25rem; }
+  .big-temp { font-size: 68px; font-weight: 300; line-height: 1; color: #fff; }
+  .big-temp sup { font-size: 26px; vertical-align: super; opacity: 0.85; }
+  .temp-detail { font-size: 13px; opacity: 0.8; margin-top: 3px; }
+  .weather-emoji { font-size: 68px; line-height: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.2)); }
+
+  /* METRIC CARDS */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px; margin-bottom: 1.25rem;
+  }
+  .metric-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.1rem 1.25rem;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.2s, transform 0.2s;
+    cursor: default;
+  }
+  .metric-card:hover { box-shadow: var(--shadow-hover); transform: translateY(-1px); }
+  .metric-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .metric-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .metric-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .metric-value { font-size: 28px; font-weight: 400; color: var(--text); line-height: 1; }
+  .metric-unit { font-size: 14px; color: var(--muted); font-weight: 400; }
+  .metric-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* CHARTS GRID */
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1.25rem; }
+  @media (max-width: 700px) { .charts-grid { grid-template-columns: 1fr; } }
+  .chart-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.25rem;
+    box-shadow: var(--shadow-sm);
+  }
+  .chart-title {
+    font-size: 13px; font-weight: 500; color: var(--muted);
+    margin-bottom: 1rem; display: flex; align-items: center; gap: 6px;
+  }
+  .chart-title i { font-size: 15px; color: var(--blue); }
+
+  /* MAP */
+  .map-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    margin-bottom: 1.25rem; box-shadow: var(--shadow-sm);
+  }
+  .map-header { padding: 1rem 1.25rem 0.75rem; border-bottom: 1px solid var(--border); }
+
+  /* COMPASS */
+  .compass-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 168px; }
+  .compass {
+    width: 110px; height: 110px; border-radius: 50%;
+    border: 2px solid var(--border); position: relative;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, #f8f9fa 0%, #e8eaed 100%);
+    box-shadow: inset 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .compass-n,.compass-s,.compass-e,.compass-w { position: absolute; font-size: 11px; font-weight: 700; color: var(--muted); }
+  .compass-n { top: 5px; left: 50%; transform: translateX(-50%); color: var(--red); }
+  .compass-s { bottom: 5px; left: 50%; transform: translateX(-50%); }
+  .compass-e { right: 5px; top: 50%; transform: translateY(-50%); }
+  .compass-w { left: 5px; top: 50%; transform: translateY(-50%); }
+  .compass-needle {
+    width: 3px; height: 40px; position: absolute;
+    transform-origin: bottom center;
+    bottom: 50%; left: calc(50% - 1.5px);
+    border-radius: 4px 4px 0 0;
+    transition: transform 0.8s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .needle-n { background: var(--blue); }
+  .needle-s { background: var(--red); transform-origin: top center; top: 50%; }
+  .compass-center { width: 8px; height: 8px; border-radius: 50%; background: var(--text); position: absolute; z-index: 2; }
+  .compass-dir { font-size: 15px; font-weight: 500; color: var(--text); margin-top: 10px; }
+  .compass-deg { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* INFO ROW */
+  .info-row { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 12px; margin-bottom: 1.25rem; }
+  .info-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.1rem 1.25rem;
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.2s;
+  }
+  .info-card:hover { box-shadow: var(--shadow-hover); }
+  .info-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .info-text .label { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .info-text .value { font-size: 17px; font-weight: 500; color: var(--text); margin-top: 2px; }
+
+  /* FORECAST */
+  .forecast-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.25rem;
+    margin-bottom: 1.25rem; box-shadow: var(--shadow-sm);
+  }
+  .forecast-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 10px; margin-top: 1rem; }
+  @media (max-width:500px) { .forecast-grid { grid-template-columns: repeat(3,1fr); } }
+  .forecast-item {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 8px; text-align: center;
+    transition: box-shadow 0.2s, transform 0.2s;
+    cursor: default;
+  }
+  .forecast-item:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+  .forecast-day { font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 6px; }
+  .forecast-emoji { font-size: 28px; margin: 4px 0; }
+  .forecast-temp { font-size: 15px; font-weight: 500; color: var(--text); }
+  .forecast-range { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* DIVIDER */
+  .section-divider { display: flex; align-items: center; gap: 10px; margin: 1.5rem 0 1.25rem; }
+  .section-divider .label { font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .section-divider::before, .section-divider::after { content:''; flex:1; height:1px; background: var(--border); }
+
+  .hidden { display: none !important; }
+
+  /* CHIP tags */
+  .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 99px; }
+  .chip-blue { background: var(--blue-light); color: var(--blue); }
+  .chip-green { background: var(--green-light); color: var(--green); }
+  .chip-orange { background: var(--orange-light); color: var(--orange); }
+  .chip-red { background: var(--red-light); color: var(--red); }
+
+  footer { text-align: center; padding: 2rem; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); margin-top: 0.5rem; }
+  footer a { color: var(--blue); text-decoration: none; }
+
+  @media (max-width: 600px) {
+    .city-header { padding: 1.25rem; }
+    .big-temp { font-size: 48px; }
+    .weather-emoji { font-size: 48px; }
+    nav { padding: 0 1rem; }
+    .container { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">
+    <div class="logo-icon"><i class="ti ti-cloud-storm"></i></div>
+    <span><b>IrfanAgung</b> Dashboard Cuaca</span>
+  </div>
+  <div class="nav-time" id="navTime"></div>
+</nav>
+
+<div class="container">
+
+  <!-- SEARCH -->
+  <div class="search-section">
+    <div class="search-wrap">
+      <i class="ti ti-search"></i>
+      <input type="text" id="kota" placeholder="Cari kota... Jakarta, Bandung, Surabaya" />
+      <button class="btn-search" onclick="cariCuaca()"><i class="ti ti-arrow-right"></i> Cari</button>
+    </div>
+    <div id="errorBox" class="error-box hidden"><i class="ti ti-alert-circle"></i> <span id="errMsg"></span></div>
+  </div>
+
+  <!-- EMPTY STATE -->
+  <div id="emptyState" class="state-box">
+    <i class="ti ti-cloud-search"></i>
+    <p>Masukkan nama kota untuk melihat dashboard cuaca lengkap</p>
+  </div>
+
+  <!-- LOADING -->
+  <div id="loadingState" class="state-box hidden">
+    <i class="ti ti-loader-2" style="animation:spin 1s linear infinite;color:var(--blue)"></i>
+    <p>Mengambil data cuaca...</p>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" class="hidden">
+
+    <!-- CITY HEADER -->
+    <div class="city-header">
+      <div class="city-left">
+        <div class="city-name" id="dNama"></div>
+        <div class="city-sub" id="dSub"></div>
+        <div class="city-desc" id="dDesc"></div>
+        <div class="badge-row" id="dBadges"></div>
+      </div>
+      <div class="city-right">
+        <div>
+          <div class="big-temp"><span id="dSuhu"></span><sup>°C</sup></div>
+          <div class="temp-detail">Terasa seperti <span id="dFeels"></span>°C</div>
+          <div class="temp-detail">Min <span id="dMin"></span>° / Max <span id="dMax"></span>°C</div>
+        </div>
+        <div class="weather-emoji" id="dIcon"></div>
+      </div>
+    </div>
+
+    <div class="section-divider"><span class="label">Kondisi Saat Ini</span></div>
+
+    <!-- METRICS -->
+    <div class="metrics-row">
+      <div class="metric-card">
+        <div class="metric-top">
+          <div class="metric-label">Kelembaban</div>
+          <div class="metric-icon" style="background:var(--blue-light);color:var(--blue)"><i class="ti ti-droplet"></i></div>
+        </div>
+        <div class="metric-value"><span id="mHumid"></span><span class="metric-unit">%</span></div>
+        <div class="metric-sub" id="mHumidNote"></div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-top">
+          <div class="metric-label">Tekanan Udara</div>
+          <div class="metric-icon" style="background:var(--teal-light);color:var(--teal)"><i class="ti ti-gauge"></i></div>
+        </div>
+        <div class="metric-value"><span id="mPressure"></span><span class="metric-unit"> mb</span></div>
+        <div class="metric-sub" id="mPressureNote"></div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-top">
+          <div class="metric-label">Kecepatan Angin</div>
+          <div class="metric-icon" style="background:var(--orange-light);color:var(--orange)"><i class="ti ti-wind"></i></div>
+        </div>
+        <div class="metric-value"><span id="mWind"></span><span class="metric-unit"> m/s</span></div>
+        <div class="metric-sub" id="mWindNote"></div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-top">
+          <div class="metric-label">Tutupan Awan</div>
+          <div class="metric-icon" style="background:#f3e8fd;color:var(--purple)"><i class="ti ti-cloud"></i></div>
+        </div>
+        <div class="metric-value"><span id="mCloud"></span><span class="metric-unit">%</span></div>
+        <div class="metric-sub" id="mCloudNote"></div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-top">
+          <div class="metric-label">Jarak Pandang</div>
+          <div class="metric-icon" style="background:var(--green-light);color:var(--green)"><i class="ti ti-eye"></i></div>
+        </div>
+        <div class="metric-value"><span id="mVis"></span><span class="metric-unit"> km</span></div>
+        <div class="metric-sub">Visibility</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-top">
+          <div class="metric-label">Suhu Terasa</div>
+          <div class="metric-icon" style="background:var(--red-light);color:var(--red)"><i class="ti ti-thermometer"></i></div>
+        </div>
+        <div class="metric-value"><span id="mFeels"></span><span class="metric-unit">°C</span></div>
+        <div class="metric-sub" id="mFeelsNote"></div>
+      </div>
+    </div>
+
+    <div class="section-divider"><span class="label">Visualisasi Data</span></div>
+
+    <!-- CHARTS -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title"><i class="ti ti-chart-bar"></i> Perbandingan Parameter Cuaca</div>
+        <canvas id="chartBar" height="180"></canvas>
+      </div>
+      <div class="chart-card" style="display:flex;flex-direction:column;">
+        <div class="chart-title"><i class="ti ti-compass"></i> Arah & Kecepatan Angin</div>
+        <div class="compass-wrap">
+          <div class="compass">
+            <span class="compass-n">U</span>
+            <span class="compass-s">S</span>
+            <span class="compass-e">T</span>
+            <span class="compass-w">B</span>
+            <div class="compass-needle needle-n" id="needleN"></div>
+            <div class="compass-needle needle-s" id="needleS"></div>
+            <div class="compass-center"></div>
+          </div>
+          <div class="compass-dir" id="compassDir"></div>
+          <div class="compass-deg" id="compassDeg"></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><i class="ti ti-chart-donut"></i> Komposisi Kondisi Atmosfer</div>
+        <canvas id="chartDoughnut" height="180"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><i class="ti ti-temperature"></i> Rentang Suhu Hari Ini</div>
+        <canvas id="chartGauge" height="180"></canvas>
+      </div>
+    </div>
+
+    <div class="section-divider"><span class="label">Lokasi</span></div>
+
+    <!-- MAP -->
+    <div class="map-card">
+      <div class="map-header">
+        <div class="chart-title" style="margin-bottom:0"><i class="ti ti-map-pin"></i> Lokasi Kota di Peta</div>
+      </div>
+      <iframe id="mapFrame" style="width:100%;height:360px;border:none;" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" src=""></iframe>
+    </div>
+
+    <div class="section-divider"><span class="label">Info Tambahan</span></div>
+
+    <!-- SUN INFO -->
+    <div class="info-row">
+      <div class="info-card">
+        <div class="info-icon" style="background:var(--orange-light);color:var(--orange)"><i class="ti ti-sunrise"></i></div>
+        <div class="info-text"><div class="label">Matahari Terbit</div><div class="value" id="iSunrise"></div></div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon" style="background:var(--red-light);color:var(--red)"><i class="ti ti-sunset"></i></div>
+        <div class="info-text"><div class="label">Matahari Terbenam</div><div class="value" id="iSunset"></div></div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon" style="background:var(--blue-light);color:var(--blue)"><i class="ti ti-clock"></i></div>
+        <div class="info-text"><div class="label">Panjang Siang Hari</div><div class="value" id="iDaylen"></div></div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon" style="background:var(--green-light);color:var(--green)"><i class="ti ti-refresh"></i></div>
+        <div class="info-text"><div class="label">Terakhir Diperbarui</div><div class="value" id="iUpdated"></div></div>
+      </div>
+    </div>
+
+    <div class="section-divider"><span class="label">Prakiraan 5 Hari ke Depan</span></div>
+
+    <!-- FORECAST -->
+    <div class="forecast-card">
+      <div class="forecast-grid" id="forecastGrid"></div>
+    </div>
+
+  </div>
+</div>
+
+<footer>Data dari <a href="https://openweathermap.org" target="_blank">OpenWeatherMap</a> · Peta dari <a href="https://openstreetmap.org" target="_blank">OpenStreetMap</a> · Dashboard Cuaca Indonesia</footer>
+
+<script>
+const API_KEY = "b7cfbf7672ca3dc124a4f950ceb813a4";
+const weatherIcons = {
+  "01d":"☀️","01n":"🌙","02d":"⛅","02n":"☁️","03d":"☁️","03n":"☁️",
+  "04d":"☁️","04n":"☁️","09d":"🌧️","09n":"🌧️","10d":"🌦️","10n":"🌧️",
+  "11d":"⛈️","11n":"⛈️","13d":"❄️","13n":"❄️","50d":"🌫️","50n":"🌫️"
+};
+const dirs = ["Utara","Timur Laut","Timur","Tenggara","Selatan","Barat Daya","Barat","Barat Laut"];
+function degToDir(d) { return dirs[Math.round(d/45)%8]; }
+function formatTime(unix, tz) {
+  const d = new Date((unix+tz)*1000);
+  return `${d.getUTCHours().toString().padStart(2,'0')}:${d.getUTCMinutes().toString().padStart(2,'0')}`;
+}
+function set(id, v) { const el=document.getElementById(id); if(el) el.textContent=v; }
+
+// Clock
+function updateClock() {
+  document.getElementById('navTime').textContent = new Date().toLocaleString('id-ID',{
+    weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'
+  });
+}
+updateClock(); setInterval(updateClock, 1000);
+
+let barChart, doughChart, gaugeChart;
+function destroyCharts() { [barChart,doughChart,gaugeChart].forEach(c=>{if(c)c.destroy();}); }
+
+const chartDefaults = {
+  font: { family: "'Google Sans','Roboto',Arial,sans-serif" },
+  color: '#5f6368'
+};
+Chart.defaults.font.family = chartDefaults.font.family;
+Chart.defaults.color = chartDefaults.color;
+
+function buildBarChart(h, p, w, cl) {
+  const ctx = document.getElementById('chartBar').getContext('2d');
+  barChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Kelembaban\n(%)', 'Tekanan\n(/10 mb)', 'Angin\n(×10 m/s)', 'Awan\n(%)'],
+      datasets: [{
+        data: [h, p/10, w*10, cl],
+        backgroundColor: ['rgba(26,115,232,0.7)','rgba(0,137,123,0.7)','rgba(242,153,0,0.7)','rgba(147,52,230,0.7)'],
+        borderRadius: 8, borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => {
+          const raw=[h,p,w,cl]; const lbl=['%',' mb',' m/s','%'];
+          return ` ${raw[ctx.dataIndex]}${lbl[ctx.dataIndex]}`;
+        }}}
+      },
+      scales: {
+        x: { ticks:{color:'#5f6368',font:{size:11}}, grid:{color:'rgba(0,0,0,0.04)'} },
+        y: { ticks:{color:'#5f6368'}, grid:{color:'rgba(0,0,0,0.04)'}, max:110 }
+      }
+    }
+  });
+}
+
+function buildDoughChart(h, cl, w) {
+  const ctx = document.getElementById('chartDoughnut').getContext('2d');
+  doughChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Kelembaban','Tutupan Awan','Angin (×10)','Udara Bersih'],
+      datasets: [{
+        data: [h, cl, Math.min(w*10,40), Math.max(0,100-h*0.4-cl*0.3-w*3)],
+        backgroundColor: ['rgba(26,115,232,0.8)','rgba(0,137,123,0.8)','rgba(242,153,0,0.8)','rgba(232,234,237,0.8)'],
+        borderWidth: 2, borderColor: '#fff', hoverOffset: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true, cutout: '65%',
+      plugins: { legend: { position:'bottom', labels:{color:'#5f6368',font:{size:11},padding:10} } }
+    }
+  });
+}
+
+function buildGaugeChart(min, cur, max, feels) {
+  const ctx = document.getElementById('chartGauge').getContext('2d');
+  gaugeChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: [`Min ${min}°C`, `Terasa ${feels}°C`, `Saat ini ${cur}°C`, `Max ${max}°C`],
+      datasets: [{
+        data: [min, feels, cur, max],
+        backgroundColor: ['rgba(26,115,232,0.7)','rgba(160,174,192,0.5)','rgba(242,153,0,0.85)','rgba(217,48,37,0.7)'],
+        borderRadius: 6, borderSkipped: false
+      }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: true,
+      plugins: { legend:{display:false} },
+      scales: {
+        x: { ticks:{color:'#5f6368',callback:v=>v+'°C'}, grid:{color:'rgba(0,0,0,0.04)'} },
+        y: { ticks:{color:'#5f6368',font:{size:11}}, grid:{color:'rgba(0,0,0,0.04)'} }
+      }
+    }
+  });
+}
+
+function buildForecast(list, tz) {
+  const days = {};
+  list.forEach(item => {
+    const d = new Date((item.dt+tz)*1000);
+    const key = `${d.getUTCFullYear()}-${d.getUTCMonth()}-${d.getUTCDate()}`;
+    if (!days[key]) days[key]={temps:[],icon:item.weather[0].icon,dt:item.dt,tz};
+    days[key].temps.push(item.main.temp);
+  });
+  const dayNames=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+  const entries = Object.values(days).slice(0,5);
+  document.getElementById('forecastGrid').innerHTML = entries.map(d => {
+    const date = new Date((d.dt+d.tz)*1000);
+    const day = dayNames[date.getUTCDay()];
+    const min = Math.round(Math.min(...d.temps));
+    const max = Math.round(Math.max(...d.temps));
+    const avg = Math.round(d.temps.reduce((a,b)=>a+b,0)/d.temps.length);
+    const icon = weatherIcons[d.icon]||'🌡️';
+    return `<div class="forecast-item">
+      <div class="forecast-day">${day}</div>
+      <div class="forecast-emoji">${icon}</div>
+      <div class="forecast-temp">${avg}°C</div>
+      <div class="forecast-range">${min}° / ${max}°</div>
+    </div>`;
+  }).join('');
+}
+
+async function cariCuaca() {
+  const kota = document.getElementById('kota').value.trim();
+  if (!kota) { document.getElementById('kota').focus(); return; }
+
+  document.getElementById('errorBox').classList.add('hidden');
+  document.getElementById('emptyState').classList.add('hidden');
+  document.getElementById('dashboard').classList.add('hidden');
+  document.getElementById('loadingState').classList.remove('hidden');
+
+  try {
+    const [wRes, fRes] = await Promise.all([
+      fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(kota)}&units=metric&appid=${API_KEY}&lang=id`),
+      fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(kota)}&units=metric&appid=${API_KEY}&lang=id`)
+    ]);
+    if (!wRes.ok) throw new Error(wRes.status===404 ? `Kota "${kota}" tidak ditemukan.` : 'Gagal mengambil data cuaca.');
+    const w = await wRes.json();
+    const f = await fRes.json();
+
+    destroyCharts();
+
+    // Header
+    set('dNama', w.name);
+    set('dSub', `${w.sys.country} · ${w.coord.lat.toFixed(2)}°, ${w.coord.lon.toFixed(2)}°`);
+    set('dDesc', w.weather[0].description);
+    set('dSuhu', Math.round(w.main.temp));
+    set('dFeels', Math.round(w.main.feels_like));
+    set('dMin', Math.round(w.main.temp_min));
+    set('dMax', Math.round(w.main.temp_max));
+    document.getElementById('dIcon').textContent = weatherIcons[w.weather[0].icon]||'🌡️';
+
+    // Badges
+    const h = w.main.humidity, ws = w.wind.speed, t = Math.round(w.main.temp);
+    const bList = [];
+    if (h<30) bList.push('Sangat Kering'); else if(h<60) bList.push('Kelembaban Normal'); else if(h<80) bList.push('Agak Lembab'); else bList.push('Sangat Lembab');
+    if (ws<2) bList.push('Angin Tenang'); else if(ws<8) bList.push('Angin Sedang'); else bList.push('Angin Kencang');
+    if (t<20) bList.push('Dingin'); else if(t<28) bList.push('Nyaman'); else if(t<33) bList.push('Hangat'); else bList.push('Panas');
+    document.getElementById('dBadges').innerHTML = bList.map(b=>`<span class="badge">${b}</span>`).join('');
+
+    // Metrics
+    set('mHumid', h);
+    set('mHumidNote', h>70?'Kelembaban tinggi':h<40?'Udara kering':'Normal');
+    set('mPressure', w.main.pressure);
+    set('mPressureNote', w.main.pressure>1013?'Di atas rata-rata':'Di bawah rata-rata');
+    set('mWind', ws.toFixed(1));
+    set('mWindNote', `${degToDir(w.wind.deg)} · ${w.wind.deg}°`);
+    set('mCloud', w.clouds.all);
+    set('mCloudNote', w.clouds.all>70?'Awan tebal':w.clouds.all<30?'Langit cerah':'Berawan sebagian');
+    set('mVis', (w.visibility/1000).toFixed(1));
+    set('mFeels', Math.round(w.main.feels_like));
+    const ft = Math.round(w.main.feels_like);
+    set('mFeelsNote', ft>t?'Lebih panas dari suhu aktual':ft<t?'Lebih dingin dari suhu aktual':'Sama dengan suhu aktual');
+
+    // Charts
+    buildBarChart(h, w.main.pressure, ws, w.clouds.all);
+    buildDoughChart(h, w.clouds.all, ws);
+    buildGaugeChart(Math.round(w.main.temp_min), Math.round(w.main.temp), Math.round(w.main.temp_max), Math.round(w.main.feels_like));
+
+    // Compass
+    const ndeg = w.wind.deg;
+    document.getElementById('needleN').style.transform = `rotate(${ndeg}deg)`;
+    document.getElementById('needleS').style.transform = `rotate(${ndeg}deg)`;
+    set('compassDir', degToDir(ndeg));
+    set('compassDeg', `${ndeg}° · ${ws.toFixed(1)} m/s`);
+
+    // Map
+    const lat=w.coord.lat, lon=w.coord.lon;
+    document.getElementById('mapFrame').src =
+      `https://www.openstreetmap.org/export/embed.html?bbox=${lon-0.3}%2C${lat-0.3}%2C${lon+0.3}%2C${lat+0.3}&layer=mapnik&marker=${lat}%2C${lon}`;
+
+    // Sun
+    set('iSunrise', formatTime(w.sys.sunrise, w.timezone));
+    set('iSunset',  formatTime(w.sys.sunset,  w.timezone));
+    const lenMin = Math.round((w.sys.sunset - w.sys.sunrise)/60);
+    set('iDaylen', `${Math.floor(lenMin/60)} jam ${lenMin%60} menit`);
+    set('iUpdated', new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
+
+    if (f && f.list) buildForecast(f.list, w.timezone);
+
+    document.getElementById('loadingState').classList.add('hidden');
+    document.getElementById('dashboard').classList.remove('hidden');
+
+  } catch(e) {
+    document.getElementById('loadingState').classList.add('hidden');
+    document.getElementById('emptyState').classList.remove('hidden');
+    document.getElementById('errMsg').textContent = e.message;
+    document.getElementById('errorBox').classList.remove('hidden');
+  }
+}
+
+document.getElementById('kota').addEventListener('keydown', e => { if(e.key==='Enter') cariCuaca(); });
+</script>
+</body>
+</html>
